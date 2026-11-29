@@ -44,3 +44,29 @@ No code patch or build has been applied by this document.
 - Pure textual validation: all three patch hunks match the pinned upstream file contents and hunk lengths. This is **not** a `git apply --check`, Swift compilation, runtime test or medical validation.
 - Build workflow `.github/workflows/build_loop.yml` has an existing `Customize Loop` stage using `git apply ./patches/*`. Check its handling of the placeholder `patches/save_patches_here.md` before attempting any build. No workflow dispatched.
 - Remain on this development branch. Do not merge to `main` or install on a pump-connected Loop build without independent code review and offline testing.
+
+## Step-by-step GitHub validation and release hold
+
+### Static verification (safe: no pump commands or TestFlight delivery)
+1. Open [draft PR #1](https://github.com/hugopadeano/LoopWorkspace/pull/1).
+2. Select the **Checks** tab; find **Validate Bolus UI Patch (No Build, No Deployment)**. The workflow is triggered on pull-request updates. If absent, open [Actions](https://github.com/hugopadeano/LoopWorkspace/actions) and inspect workflow availability/settings.
+3. Open its run and the **Static Patch Validation** job. Check each step: checkout, confirm pinned Loop commit, validate/apply patch, display-only boundary, summary.
+4. If any step fails, do not merge or run a signed build. Copy the failing step's output into the PR for diagnosis.
+
+### Off-device checks still required
+1. A macOS/Xcode environment must compile the modified Loop source separately, without activating a pump.
+2. A reviewer must independently inspect all lines changed in `BolusEntryView.swift`, `BolusEntryViewModel.swift`, and the workflow.
+3. Test with synthetic data (0/190/200 g, missing/stale CGM, absent carb ratio, rate changes over the day, zero recommendation, negative overall difference, large text/VoiceOver).
+4. Confirm no informational value enters `saveAndDeliver`, `enteredBolus`, `enactBolus`, automatic dosing, or pump-device APIs.
+5. Seek suitable clinical/software safety review before any deployment to an insulin-delivering configuration.
+
+### What not to do
+- **Do not click Merge pull request.**
+- **Do not run "4. Build Loop" on the experimental branch**: that existing workflow signs and uploads to TestFlight.
+- **Do not install this experimental patch into the Loop instance connected to an Omnipod.**
+- No insulin dosing advice should be inferred from the explanatory numbers.
+
+### Current status
+- Draft PR and patch committed.
+- Separate static GitHub Actions workflow now configured to run on PR changes (execution success not yet verified).
+- No Swift build, simulated pump test, signed application, or deployment performed.
