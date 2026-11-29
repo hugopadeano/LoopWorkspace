@@ -84,3 +84,10 @@ No code patch or build has been applied by this document.
 - The estimate ignores IOB, predicted glucose nadir, glucose rise/fall dynamics, absorption and Loop's dosing safety limit. Never add it to a bolus amount.
 - Cases still to test with synthetic data: recent/old/future timestamps, manual entry, changing schedules, temporary target override, negative result, missing schedule, unusual concentration units and large Dynamic Type text.
 - New patch revision must pass simulator compile and syntax checks before acceptance. This PR remains in draft.
+
+## Automated display fixture tests (2026-11-29)
+- `tests/test_bolus_breakdown_patch.py` was added to verify source-level invariants and elementary arithmetic fixtures on synthetic data.
+- The PR static workflow runs these Python tests **after** applying the Swift patch; these are NOT Swift unit tests, clinical-dose tests or device tests.
+- Extra checked assertions: invalid carbohydrate ratios suppress the estimate, stale/future CGM restrictions are present, effective target schedule and sensitivity validation are used.
+- A combined CI run, https://github.com/hugopadeano/LoopWorkspace/actions/runs/46312135361, failed at Xcode bundle validation: framework `CGMBLEKitG5Plugin.framework` and `AmplitudeServiceKitPlugin.framework` did not contain `Info.plist`. The separate simulator build https://github.com/hugopadeano/LoopWorkspace/actions/runs/46312135420 succeeded. This discrepancy should be investigated before any distribution.
+- All changed tests are non-therapeutic. No production insulin-delivery changes.
