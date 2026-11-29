@@ -1,6 +1,6 @@
 # Bolus breakdown — display-only proposal
 
-Status: initial display-only patch committed on experimental branch. Context checks passed; compilation, simulator tests, independent review and clinical validation NOT performed. Do not deploy to an insulin-delivering device.
+Status: display-only experimental patch. Xcode iOS Simulator compilation succeeded for previous revision; the latest change requires another build. No clinical validation. Do not deploy based on compiler success.
 
 ## Goal
 Add transparent, explicitly **informational** figures to the Loop meal bolus screen:
@@ -40,9 +40,9 @@ No code patch or build has been applied by this document.
 - New read-only ViewModel property `informationalCarbBolusAmount` uses entered meal grams and the scheduled carb ratio at `entry.startDate`; returns nil for missing/invalid settings.
 - New SwiftUI rows show the carb-only estimate, plus the **overall difference** between Loop's existing manual recommendation and this simplified estimate. Values are expressly labelled informational / non-additive.
 - No changes to `saveAndDeliver`, `enteredBolus`, `recommendedBolus`, automatic dosing, or pump commands.
-- The theoretical glucose correction was intentionally **not implemented yet**. It requires careful validation of glucose selection, target overrides, sensitivity schedules and misleading additive interpretation.
-- Pure textual validation: all three patch hunks match the pinned upstream file contents and hunk lengths. This is **not** a `git apply --check`, Swift compilation, runtime test or medical validation.
-- Build workflow `.github/workflows/build_loop.yml` has an existing `Customize Loop` stage using `git apply ./patches/*`. Check its handling of the placeholder `patches/save_patches_here.md` before attempting any build. No workflow dispatched.
+- The theoretical glucose correction has now been added as a separate *signed, informational* estimate using current glucose, applicable target and sensitivity. It intentionally excludes IOB, carbohydrate absorption, predicted glucose minima and safety protections; it is not a dose recommendation. The latest version explicitly rejects future or stale CGM samples.
+- Automated GitHub checks have validated patch application, Swift parsing and Xcode iOS Simulator compilation for prior revisions. Every new change must pass the checks again; compiler success is not clinical validation.
+- On the experimental branch, `build_loop.yml` now selects only `.patch` files. Separate PR checks run static validation and simulator-only compilation without IPA distribution.
 - Remain on this development branch. Do not merge to `main` or install on a pump-connected Loop build without independent code review and offline testing.
 
 ## Step-by-step GitHub validation and release hold
@@ -68,10 +68,19 @@ No code patch or build has been applied by this document.
 
 ### Current status
 - Draft PR and patch committed.
-- Separate static GitHub Actions workflow now configured to run on PR changes (execution success not yet verified).
-- No Swift build, simulated pump test, signed application, or deployment performed.
+- Static and simulator-compilation checks have previously succeeded. The latest changes need their own check results.
+- The user reports seeing the added UI fields; this is not a systematic functional or medical safety test.
+- No verified signed release or deployment has been performed by these workflows.
 
 ## Static validation result
 - GitHub Actions run: https://github.com/hugopadeano/LoopWorkspace/actions/runs/46308311884
 - Job `Static Patch Validation`: checkout succeeded; pinned Loop SHA check succeeded; `git apply --check` and apply succeeded; changed-file and display-only static boundaries succeeded; final summary succeeded.
 - This check does **not** compile Swift, verify UI runtime behavior, check clinical safety or authorize deployment. Keep PR in draft.
+
+## Correction estimate audit notes
+- Displays `(latest valid glucose - effective target midpoint) / current insulin sensitivity` as a **signed mathematical difference**, not a recommended bolus.
+- Effective glucose target considers configured overrides and meal entry; premeal override is intentionally excluded when entering a meal, following existing Loop behavior.
+- Latest CGM sample is rejected if beyond input recency interval or timestamped in the future; if missing, the correction line is omitted.
+- The estimate ignores IOB, predicted glucose nadir, glucose rise/fall dynamics, absorption and Loop's dosing safety limit. Never add it to a bolus amount.
+- Cases still to test with synthetic data: recent/old/future timestamps, manual entry, changing schedules, temporary target override, negative result, missing schedule, unusual concentration units and large Dynamic Type text.
+- New patch revision must pass simulator compile and syntax checks before acceptance. This PR remains in draft.
