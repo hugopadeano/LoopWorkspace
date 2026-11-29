@@ -1,6 +1,13 @@
 name: Validate Bolus UI Patch (No Build, No Deployment)
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'patches/bolus-breakdown-display.patch'
+      - '.github/workflows/validate_bolus_ui_patch.yml'
+      - 'docs/bolus-breakdown-display.md'
   workflow_dispatch:
 
 permissions:
