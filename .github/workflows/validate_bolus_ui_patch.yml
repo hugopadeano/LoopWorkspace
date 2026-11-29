@@ -8,6 +8,7 @@ on:
       - 'patches/bolus-breakdown-display.patch'
       - '.github/workflows/validate_bolus_ui_patch.yml'
       - 'docs/bolus-breakdown-display.md'
+      - 'tests/test_bolus_breakdown_patch.py'
       - '.github/workflows/compile_bolus_simulator.yml'
   workflow_dispatch:
 
@@ -44,6 +45,10 @@ jobs:
             printf '%s\n' "$changed"
             exit 1
           fi
+
+      - name: Check display invariants and arithmetic fixtures (non-clinical)
+        shell: bash
+        run: python3 -m unittest discover -s tests -p 'test_bolus_breakdown_patch.py' -v
 
       - name: Confirm display-only boundaries
         shell: bash
