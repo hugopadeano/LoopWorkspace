@@ -47,9 +47,9 @@ diff --git a/Loop/Loop/Views/BolusEntryView.swift b/Loop/Loop/Views/BolusEntryVi
          HStack {
              Text("Bolus", comment: "Label for bolus entry row on bolus screen")
              Spacer()
-diff --git a/Loop/Loop/View Models/BolusEntryViewModel.swift b/Loop/Loop/View Models/BolusEntryViewModel.swift
---- a/Loop/Loop/View Models/BolusEntryViewModel.swift
-+++ b/Loop/Loop/View Models/BolusEntryViewModel.swift
+diff --git "a/Loop/Loop/View Models/BolusEntryViewModel.swift" "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
+--- "a/Loop/Loop/View Models/BolusEntryViewModel.swift"
++++ "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
 @@ -117,7 +117,22 @@
      var recommendedBolusAmount: Double? {
          recommendedBolus?.doubleValue(for: .internationalUnit())
