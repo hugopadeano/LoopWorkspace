@@ -12,7 +12,7 @@ diff --git a/Loop/Loop/Views/BolusEntryView.swift b/Loop/Loop/Views/BolusEntryVi
          }
      }
      
-@@ -235,7 +238,34 @@
+@@ -235,7 +238,43 @@
          }
      }
  
@@ -36,7 +36,16 @@ diff --git a/Loop/Loop/Views/BolusEntryView.swift b/Loop/Loop/Views/BolusEntryVi
 +                    }
 +                }
 +
-+                Text("For explanation only. These values are not extra doses and do not change Loop's recommendation.")
++                if let correction = viewModel.informationalGlucoseCorrectionAmount {
++                    HStack {
++                        Text("Glucose correction estimate (info, no IOB)")
++                        Spacer()
++                        Text((correction < 0 ? "−" : "+") + viewModel.formatBolusAmount(abs(correction)))
++                        bolusUnitsLabel
++                    }
++                }
++
++                Text("Explanatory values only. The glucose correction ignores active insulin; do not add these figures or use them as doses.")
 +                    .font(.footnote)
 +                    .foregroundColor(.secondary)
 +            }
@@ -50,7 +59,7 @@ diff --git a/Loop/Loop/Views/BolusEntryView.swift b/Loop/Loop/Views/BolusEntryVi
 diff --git "a/Loop/Loop/View Models/BolusEntryViewModel.swift" "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
 --- "a/Loop/Loop/View Models/BolusEntryViewModel.swift"
 +++ "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
-@@ -117,7 +117,22 @@
+@@ -117,7 +117,52 @@
      var recommendedBolusAmount: Double? {
          recommendedBolus?.doubleValue(for: .internationalUnit())
      }
@@ -67,6 +76,36 @@ diff --git "a/Loop/Loop/View Models/BolusEntryViewModel.swift" "b/Loop/Loop/View
 +            return nil
 +        }
 +        return grams / gramsPerUnit
++    }
++
++    // Simple, signed glucose-only estimate, NOT a Loop recommended correction.
++    // Does not account for IOB, predicted nadirs, carbohydrate absorption or safety limits.
++    var informationalGlucoseCorrectionAmount: Double? {
++        guard let delegate = delegate,
++              let sensitivitySchedule = delegate.settings.insulinSensitivitySchedule,
++              let targetSchedule = delegate.settings.effectiveGlucoseTargetRangeSchedule(presumingMealEntry: potentialCarbEntry != nil) else {
++            return nil
++        }
++
++        let date = now()
++        let glucose: HKQuantity
++        if let manualGlucoseQuantity = manualGlucoseQuantity {
++            glucose = manualGlucoseQuantity
++        } else {
++            guard !isGlucoseDataStale,
++                  let latest = glucoseValues.max(by: { $0.startDate < $1.startDate }) else {
++                return nil
++            }
++            glucose = latest.quantity
++        }
++
++        let measured = glucose.doubleValue(for: .milligramsPerDeciliter)
++        let target = targetSchedule.quantityRange(at: date).averageValue(for: .milligramsPerDeciliter)
++        let sensitivity = sensitivitySchedule.quantity(at: date).doubleValue(for: .milligramsPerDeciliter)
++        guard measured.isFinite, target.isFinite, sensitivity.isFinite, sensitivity > 0 else {
++            return nil
++        }
++        return (measured - target) / sensitivity
 +    }
 +
      @Published var enteredBolus = HKQuantity(unit: .internationalUnit(), doubleValue: 0)
