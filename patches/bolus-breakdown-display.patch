@@ -59,7 +59,7 @@ diff --git a/Loop/Loop/Views/BolusEntryView.swift b/Loop/Loop/Views/BolusEntryVi
 diff --git "a/Loop/Loop/View Models/BolusEntryViewModel.swift" "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
 --- "a/Loop/Loop/View Models/BolusEntryViewModel.swift"
 +++ "b/Loop/Loop/View Models/BolusEntryViewModel.swift"
-@@ -117,7 +117,52 @@
+@@ -117,7 +117,54 @@
      var recommendedBolusAmount: Double? {
          recommendedBolus?.doubleValue(for: .internationalUnit())
      }
@@ -93,7 +93,9 @@ diff --git "a/Loop/Loop/View Models/BolusEntryViewModel.swift" "b/Loop/Loop/View
 +            glucose = manualGlucoseQuantity
 +        } else {
 +            guard !isGlucoseDataStale,
-+                  let latest = glucoseValues.max(by: { $0.startDate < $1.startDate }) else {
++                  let latest = glucoseValues.max(by: { $0.startDate < $1.startDate }),
++                  latest.startDate <= date,
++                  date.timeIntervalSince(latest.startDate) <= LoopCoreConstants.inputDataRecencyInterval else {
 +                return nil
 +            }
 +            glucose = latest.quantity
