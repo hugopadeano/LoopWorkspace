@@ -1,0 +1,56 @@
+name: Experimental Loop Simulator Compile (No Distribution)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/compile_bolus_simulator.yml'
+      - 'patches/bolus-breakdown-display.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-simulator:
+    name: Compile Loop for iOS Simulator only
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Verify pinned Loop version and patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C Loop rev-parse HEAD)" = "813f07cb18bf0d31c2dbd720b68703e454d9691e"
+          git apply --check patches/bolus-breakdown-display.patch
+          git apply patches/bolus-breakdown-display.patch
+          git -C Loop diff --check
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Compile for simulator without signing
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace LoopWorkspace.xcworkspace \
+            -scheme LoopWorkspace \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/LoopDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Explain test limitations
+        if: always()
+        run: |
+          echo 'Simulator-only compilation. No IPA archive, provisioning profiles, release, or TestFlight upload.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Compilation success does not demonstrate runtime safety or approval for insulin delivery.' >> "$GITHUB_STEP_SUMMARY"
