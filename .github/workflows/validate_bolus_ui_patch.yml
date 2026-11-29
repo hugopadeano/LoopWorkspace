@@ -60,3 +60,28 @@ jobs:
         run: |
           echo 'Patch context, changed-file boundary and diff whitespace checks passed.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Not compiled. Not medically reviewed. Not approved for pump use.' >> "$GITHUB_STEP_SUMMARY"
+
+  swift-syntax:
+    name: Swift Syntax Check (No Build)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout pinned workspace and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Apply UI patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check patches/bolus-breakdown-display.patch
+          git apply patches/bolus-breakdown-display.patch
+
+      - name: Parse modified Swift source
+        shell: bash
+        run: |
+          set -euo pipefail
+          swiftc -frontend -parse 'Loop/Loop/Views/BolusEntryView.swift'
+          swiftc -frontend -parse 'Loop/Loop/View Models/BolusEntryViewModel.swift'
+          echo 'Swift syntax parsed successfully. This is not a type-check, compile, runtime test, or medical validation.' >> "$GITHUB_STEP_SUMMARY"
