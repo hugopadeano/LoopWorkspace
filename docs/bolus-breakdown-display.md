@@ -70,3 +70,8 @@ No code patch or build has been applied by this document.
 - Draft PR and patch committed.
 - Separate static GitHub Actions workflow now configured to run on PR changes (execution success not yet verified).
 - No Swift build, simulated pump test, signed application, or deployment performed.
+
+## Static validation result
+- GitHub Actions run: https://github.com/hugopadeano/LoopWorkspace/actions/runs/46308311884
+- Job `Static Patch Validation`: checkout succeeded; pinned Loop SHA check succeeded; `git apply --check` and apply succeeded; changed-file and display-only static boundaries succeeded; final summary succeeded.
+- This check does **not** compile Swift, verify UI runtime behavior, check clinical safety or authorize deployment. Keep PR in draft.
