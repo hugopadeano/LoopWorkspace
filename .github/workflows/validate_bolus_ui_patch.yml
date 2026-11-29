@@ -1,0 +1,94 @@
+name: Validate Bolus UI Patch (No Build, No Deployment)
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'patches/bolus-breakdown-display.patch'
+      - '.github/workflows/validate_bolus_ui_patch.yml'
+      - 'docs/bolus-breakdown-display.md'
+      - 'tests/test_bolus_breakdown_patch.py'
+      - '.github/workflows/compile_bolus_simulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-patch:
+    name: Static Patch Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pinned workspace and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Confirm pinned Loop commit
+        shell: bash
+        run: |
+          test "$(git -C Loop rev-parse HEAD)" = "813f07cb18bf0d31c2dbd720b68703e454d9691e"
+
+      - name: Validate and apply explanatory UI patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check patches/bolus-breakdown-display.patch
+          git apply patches/bolus-breakdown-display.patch
+          git -C Loop diff --check
+          changed="$(git -C Loop diff --name-only | LC_ALL=C sort)"
+          expected="$(printf '%s\n' 'Loop/View Models/BolusEntryViewModel.swift' 'Loop/Views/BolusEntryView.swift' | LC_ALL=C sort)"
+          if [[ "$changed" != "$expected" ]]; then
+            echo "Unexpected file modifications:"
+            printf '%s\n' "$changed"
+            exit 1
+          fi
+
+      - name: Check display invariants and arithmetic fixtures (non-clinical)
+        shell: bash
+        run: python3 -m unittest discover -s tests -p 'test_bolus_breakdown_patch.py' -v
+
+      - name: Confirm display-only boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C Loop diff --unified=0 --             'Loop/View Models/BolusEntryViewModel.swift'             'Loop/Views/BolusEntryView.swift' > /tmp/bolus-display.diff
+          # Basic guard: none of the patch additions may invoke insulin delivery.
+          if grep '^+' /tmp/bolus-display.diff | grep -E 'enactBolus\(|saveAndDeliver\(|recommendedBolus[[:space:]]*='; then
+            echo "A dosing-related edit requires manual review."
+            exit 1
+          fi
+          echo "Static validation only: no Xcode build and no deployment."
+
+      - name: Summary
+        run: |
+          echo 'Patch context, changed-file boundary and diff whitespace checks passed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Not compiled. Not medically reviewed. Not approved for pump use.' >> "$GITHUB_STEP_SUMMARY"
+
+  swift-syntax:
+    name: Swift Syntax Check (No Build)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout pinned workspace and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Apply UI patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply --check patches/bolus-breakdown-display.patch
+          git apply patches/bolus-breakdown-display.patch
+
+      - name: Parse modified Swift source
+        shell: bash
+        run: |
+          set -euo pipefail
+          swiftc -frontend -parse 'Loop/Loop/Views/BolusEntryView.swift'
+          swiftc -frontend -parse 'Loop/Loop/View Models/BolusEntryViewModel.swift'
+          echo 'Swift syntax parsed successfully. This is not a type-check, compile, runtime test, or medical validation.' >> "$GITHUB_STEP_SUMMARY"
+
